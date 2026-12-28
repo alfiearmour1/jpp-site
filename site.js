@@ -11,17 +11,17 @@ const money=p=>'£'+(p%1?p.toFixed(2):p),blank=t=>`target="_blank" rel="noopener
 const tidy=()=>{const n=new Date();return{t:iso(n),h:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}};
 let W={events:[],free:{},updated:''},NOW=tidy();
 const rel=s=>s==NOW.t?'today':s==iso(add(D(NOW.t),1))?'tomorrow':long(D(s));
-const left=e=>e.left<1?'Fully booked':e.left<=6?e.left+(e.left==1?' place left':' places left'):'Places available';
+let wait=true;const left=e=>e.left<1?'Fully booked':e.left<=6?e.left+(e.left==1?' place left':' places left'):'Places available';
 const live=()=>W.events.filter(e=>e.d>NOW.t||e.d==NOW.t&&e.t>NOW.h),free=d=>(W.free[d]||[]).filter(t=>d>NOW.t||t>NOW.h);
 const PARTS=[['Morning','06:00','12:00'],['Afternoon','12:00','17:00'],['Evening','17:00','24:00']],inP=(l,p)=>l.filter(t=>t>=PARTS[p][1]&&t<PARTS[p][2]);
 const chips=l=>`<div class="chips">${l.map(t=>`<a ${blank(PT)}>${t}</a>`).join('')}</div>`;
 const best=d=>{const l=free(d),we=[0,6].includes(D(d).getDay());return(we?[1,0,2]:[2,1,0]).find(p=>inP(l,p).length)};
-function times(box,d,p){const l=free(d);if(!W.free[d]){box.innerHTML=`<p style="margin-top:14px">Court times this far ahead are on <a ${blank(PT)}>Playtomic</a>.</p>`;return}
+function times(box,d,p){const l=free(d);if(wait){box.innerHTML='<p class="sm chk" style="margin-top:14px">Checking free courts…</p>';return}if(!Object.keys(W.free).length){box.innerHTML=`<p style="margin-top:14px">See free courts on <a ${blank(PT)}>Playtomic</a>.</p>`;return}if(!W.free[d]){box.innerHTML=`<p style="margin-top:14px">Court times this far ahead are on <a ${blank(PT)}>Playtomic</a>.</p>`;return}
  if(!l.length){box.innerHTML='<p style="margin-top:14px">No courts left on this day.</p>';return}
  p??=best(d);box.innerHTML=`<div class="part">${PARTS.map((x,i)=>`<button aria-pressed="${i==p}" ${inP(l,i).length?'':'disabled style="opacity:.3"'}>${x[0]}</button>`).join('')}</div>${chips(inP(l,p))}<p class="sm">Pick a time to book it on Playtomic. Checked at ${esc(W.updated.slice(11))}.</p>`;
  box.querySelectorAll('.part button').forEach((b,i)=>b.onclick=()=>times(box,d,i))}
 /* who's playing */
-const WHO=[['A group of us',()=>{const d=Object.keys(W.free).find(x=>free(x).length);if(!d)return['Book your court','Courts from £20.','Book a court','/jpp-site/book'];const l=inP(free(d),best(d)).slice(0,5);return[`Courts free ${rel(d)}`,chips(l),'See every time','/jpp-site/book']}],
+const WHO=[['A group of us',()=>{const d=Object.keys(W.free).find(x=>free(x).length);if(!d)return['Book your court','<p>Courts from £20.</p>','Book a court','/jpp-site/book'];const l=inP(free(d),best(d)).slice(0,5);return[`Courts free ${rel(d)}`,chips(l),'See every time','/jpp-site/book']}],
 ['Just me',()=>{const e=live().find(e=>e.k=='americano'&&e.left);return e?[`${e.n}, ${rel(e.d)} at ${e.t}`,`<p>Come on your own and we'll sort the games. ${money(e.p)} for ${e.m} minutes. <b>${left(e)}.</b></p>`,'Book your place',LINK.americano]:['Come to an Americano','','See what\'s on','/jpp-site/whats-on']}],
 ['I want to learn',()=>{const e=live().find(e=>e.n=='Beginner Coaching'&&e.left);return e?[`Beginner coaching, ${rel(e.d)} at ${e.t}`,`<p>A small group with Michael Cartmell. ${money(e.p)} for an hour. <b>${left(e)}.</b></p>`,'See coaching','/jpp-site/coaching']:['Learn with Michael','<p>Thursday evenings.</p>','See coaching','/jpp-site/coaching']}],
 ['My child',()=>{const e=live().find(e=>e.k=='kids'&&e.left!==0);return e?[`Kids' coaching, ${rel(e.d)} at ${e.t}`,`<p>Ages 8 to 12, up to eight in a group. ${money(e.p)} a session.${e.left==null?'':` <b>${left(e)}.</b>`}</p>`,'See kids\' coaching','/jpp-site/coaching#kids']:['Kids\' coaching','<p>Thursdays at 16:30, ages 8 to 12.</p>','See coaching','/jpp-site/coaching']}]];
@@ -43,7 +43,7 @@ function cal(box){const mon=add(D(NOW.t),-((D(NOW.t).getDay()+6)%7)+S.page*35),d
  grid.querySelectorAll('.day:not(.past)').forEach(b=>b.onclick=()=>{S.day=b.dataset.d;grid.querySelectorAll('.day').forEach(x=>x.setAttribute('aria-pressed',x==b));put(true);pane();const q=box.querySelector('.pane')?.getBoundingClientRect();if(q&&innerWidth<=980&&q.top>innerHeight*.55)scrollBy({top:q.top-innerHeight*.42,behavior:calm?'auto':'smooth'})});
  box.go=put;put();pane()}
 /* the rest */
-let bd;function book(){const ds=Object.keys(W.free).filter(x=>free(x).length);if(!ds.length){$('#bkfree').innerHTML='<p style="margin-top:14px">See live times on Playtomic.</p>';return}bd??=ds[0];$('#bkfree').innerHTML=`<div class="pick">${ds.map(x=>`<button data-d="${x}" aria-pressed="${x==bd}">${fmt(D(x),{weekday:'short'})}<br>${D(x).getDate()}</button>`).join('')}</div><div class="tb"></div>`;$$('#bkfree .pick button').forEach(b=>b.onclick=()=>{const s=$('#bkfree .pick').scrollLeft;bd=b.dataset.d;book();$('#bkfree .pick').scrollLeft=s});times($('#bkfree .tb'),bd)}
+let bd;function book(){const ds=Object.keys(W.free).filter(x=>free(x).length);if(!ds.length){$('#bkfree').innerHTML=wait?'<p class="sm chk" style="margin-top:14px">Checking free courts…</p>':'<p style="margin-top:14px">See live times on Playtomic.</p>';return}bd??=ds[0];$('#bkfree').innerHTML=`<div class="pick">${ds.map(x=>`<button data-d="${x}" aria-pressed="${x==bd}">${fmt(D(x),{weekday:'short'})}<br>${D(x).getDate()}</button>`).join('')}</div><div class="tb"></div>`;$$('#bkfree .pick button').forEach(b=>b.onclick=()=>{const s=$('#bkfree .pick').scrollLeft;bd=b.dataset.d;book();$('#bkfree .pick').scrollLeft=s});times($('#bkfree .tb'),bd)}
 function rest(){$$('[data-next]').forEach(u=>{const k=u.dataset.next,l=live().filter(e=>e.k==k||e.n==k).slice(0,3);u.innerHTML=l.map(e=>`<li><span>${fmt(D(e.d),{weekday:'short',day:'numeric',month:'long'})}</span>${e.left==null?'':`<b>${left(e)}</b>`}</li>`).join('')||'<li>New dates coming soon</li>'})}
 const level=l=>{$$('#lt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==l));$$('.lp').forEach(p=>p.hidden=p.dataset.l!=l)};$$('#lt button').forEach(b=>b.onclick=()=>level(b.dataset.l));if($('#lt'))level('beginners');
 if($('#lt')){const go=()=>{const h=location.hash.slice(1);if($(`#lt [data-l="${CSS.escape(h)}"]`))level(h)};addEventListener('hashchange',go);go()}
@@ -114,7 +114,7 @@ POP.querySelector('.x').onclick=shut;addEventListener('keydown',e=>e.key=='Escap
 /* what we're promoting: built from the live events */
 let qi=0,qh=calm,qs=false,ql=0;
 const promo=()=>{const L=live(),f=(k,n)=>L.find(e=>(e.k==k||e.n==k)&&e.left!==0),at=e=>`${long(D(e.d))} at ${e.t}`,seats=(e,c='')=>e.left==null?'':`<div class="dots ${c}" aria-hidden="true">${Array.from({length:e.cap},(_,i)=>`<i class="${i<e.cap-e.left?'f':''}"></i>`).join('')}</div>`,nn=e=>e.left==null?'':`<p class="n">${left(e)}</p>`,Q=[],t=L.find(e=>e.k=='tournament'),a=f('americano'),c=f('Beginner Coaching'),k=f('kids');
- if(t)Q.push(['Tournament','navy',pic('board','42% 30%'),t.n,`${long(D(t.d))} from ${t.t}. ${money(t.p)} each. Enter on your own, partners are drawn at random, and it's a straight knockout.`,seats(t)+`<p class="n">${t.left?`${t.cap-t.left} of ${t.cap} places taken`:'Fully booked'}</p>`,'Enter on Playtomic',LINK.tournament]);
+ if(t)Q.push(['Tournament','navy',pic('board','42% 30%'),t.n,`${long(D(t.d))} from ${t.t}. ${money(t.p)} each. Enter on your own, partners are drawn at random, and it's a straight knockout.`,seats(t)+`<p class="n">${t.left==null?'32 places':t.left?`${t.cap-t.left} of ${t.cap} places taken`:'Fully booked'}</p>`,'Enter on Playtomic',LINK.tournament]);
  if(a)Q.push(['Americano','yel',pic('eight','50% 60%'),a.n,`${at(a)}. ${money(a.p)} for ${a.m} minutes, and nobody sits out. Come on your own, you'll play with everyone.`,seats(a,'s')+nn(a),'Book your place',LINK.americano]);
  if(c)Q.push(['Coaching','org',pic('michael2','50% 12%'),'Learn with Michael',`Beginner coaching, ${at(c)}. ${money(c.p)} for an hour in a small group.`,seats(c,'s')+nn(c),'See all coaching','/jpp-site/coaching']);
  if(k)Q.push(['Kids','blue',pic('kids2','50% 50%',1),"Kids' coaching",`Ages 8 to 12. Next one is ${at(k)}, ${money(k.p)} a session.`,seats(k,'s w')+nn(k),'Sign your child up',LINK.kids]);
@@ -126,7 +126,9 @@ const slide=i=>{const n=$$('.sl');if(!n.length)return;qi=(i+n.length)%n.length;q
 if(HOME)new IntersectionObserver(([e])=>{if(e.isIntersecting!=qs){qs=e.isIntersecting;slide(qi)}},{threshold:.35}).observe($('#pro'));
 if(HOME)setInterval(()=>{if(qs&&!qh&&!document.hidden&&performance.now()-ql>6500)slide(qi+1)},200);
 if(HOME){let sx=null;const P=$('.ps');P.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});P.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50){qh=true;slide(qi+(d<0?1:-1))}},{passive:true})}
-const start=()=>{NOW=tidy();S.day=NOW.t;if(HOME){who(who.i||0);promo()}if($('#bkfree'))book();rest();loops();$$('[data-cal]').forEach(cal)};
-start();const put=j=>{if(j&&j.events&&j.free&&j.updated>=(W.updated||'')){W=j;start()}};fetch('/jpp-site/whatson.json').then(r=>r.json()).then(put).catch(()=>{});const LIVE="https://script.google.com/macros/s/AKfycbxXHwOFzInQVQuHb0TTgZLfuxTsGhnHPYJDPB92OK4oQGjv07dvz1cEIef9oub-V1bh9w/exec";if(LIVE)fetch(LIVE).then(r=>r.json()).then(put).catch(()=>{});
+const start=()=>{NOW=tidy();S.day=S.day>=NOW.t?S.day:NOW.t;if(HOME){who(who.i||0);promo()}if($('#bkfree'))book();rest();loops();$$('[data-cal]').forEach(cal)};
+const LIVE="https://script.google.com/macros/s/AKfycbxXHwOFzInQVQuHb0TTgZLfuxTsGhnHPYJDPB92OK4oQGjv07dvz1cEIef9oub-V1bh9w/exec",dull=j=>({...j,free:{},events:j.events.map(e=>({...e,left:null}))});let ok=false;start();
+fetch('/jpp-site/whatson.json').then(r=>r.json()).then(j=>{if(!ok){W=dull(j);start()}}).catch(()=>{});
+const ask=n=>fetch(LIVE).then(r=>r.json()).then(j=>{if(!j.events||!j.free)throw 0;const old=new Date(NOW.t+'T'+NOW.h)-new Date(j.updated)>216e5;ok=true;wait=false;W=old?dull(j):j;start()}).catch(()=>{if(n)return setTimeout(()=>ask(n-1),1500);wait=false;start()});ask(1);
 
 })();
