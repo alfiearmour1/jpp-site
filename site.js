@@ -21,7 +21,7 @@ function times(box,d,p){const l=free(d);if(wait){box.innerHTML='<p class="sm chk
  p??=best(d);box.innerHTML=`<div class="part">${PARTS.map((x,i)=>`<button aria-pressed="${i==p}" ${inP(l,i).length?'':'disabled style="opacity:.3"'}>${x[0]}</button>`).join('')}</div>${chips(inP(l,p))}<p class="sm">Pick a time to book it on Playtomic. Checked at ${esc(W.updated.slice(11))}.</p>`;
  box.querySelectorAll('.part button').forEach((b,i)=>b.onclick=()=>times(box,d,i))}
 /* who's playing */
-const WHO=[['A group of us',()=>{const d=Object.keys(W.free).find(x=>free(x).length);if(!d)return['Book your court','<p>Courts from £20.</p>','Book a court','/book'];const l=inP(free(d),best(d)).slice(0,5);return[`Courts free ${rel(d)}`,chips(l),'See every time','/book']}],
+const WHO=[['A group of us',()=>{const d=Object.keys(W.free).find(x=>free(x).length);if(!d)return['Book your court',wait?'<p class=hold>Checking free courts…</p>':'<p>Courts from £20.</p>','Book a court','/book'];const l=inP(free(d),best(d)).slice(0,5);return[`Courts free ${rel(d)}`,chips(l),'See every time','/book']}],
 ['Just me',()=>{const e=live().find(e=>e.k=='americano'&&e.left);return e?[`${e.n}, ${rel(e.d)} at ${e.t}`,`<p>Come on your own and we'll sort the games. ${money(e.p)} for ${e.m} minutes. <b>${left(e)}.</b></p>`,'Book your place',LINK.americano]:['Come to an Americano','','See what\'s on','/whats-on']}],
 ['I want to learn',()=>{const e=live().find(e=>e.n=='Beginner Coaching'&&e.left);return e?[`Beginner coaching, ${rel(e.d)} at ${e.t}`,`<p>A small group with Michael Cartmell. ${money(e.p)} for an hour. <b>${left(e)}.</b></p>`,'See coaching','/coaching']:['Learn with Michael','<p>Thursday evenings.</p>','See coaching','/coaching']}],
 ['My child',()=>{const e=live().find(e=>e.k=='kids'&&e.left!==0);return e?[`Kids' coaching, ${rel(e.d)} at ${e.t}`,`<p>Ages 8 to 12, up to eight in a group. ${money(e.p)} a session.${e.left==null?'':` <b>${left(e)}.</b>`}</p>`,'See kids\' coaching','/coaching#kids']:['Kids\' coaching','<p>Thursdays at 16:30, ages 8 to 12.</p>','See coaching','/coaching']}]];
@@ -48,7 +48,7 @@ function rest(){$$('[data-next]').forEach(u=>{const k=u.dataset.next,l=live().fi
 const level=l=>{$$('#lt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==l));$$('.lp').forEach(p=>p.hidden=p.dataset.l!=l)};$$('#lt button').forEach(b=>b.onclick=()=>level(b.dataset.l));if($('#lt'))level('beginners');
 if($('#lt')){const go=()=>{const h=location.hash.slice(1);if($(`#lt [data-l="${CSS.escape(h)}"]`))level(h)};addEventListener('hashchange',go);go()}
 $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('#nav').classList.toggle('open'));
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>$$('[data-cal]').forEach(b=>b.go?.()),120)});
+let rz,rw=innerWidth;addEventListener('resize',()=>{if(innerWidth==rw)return;rw=innerWidth;clearTimeout(rz);rz=setTimeout(()=>$$('[data-cal]').forEach(b=>b.go?.()),120)});
 const hd=$('#hd'),solid=()=>hd.classList.toggle('solid',scrollY>40||!$('.hero,.ph'));solid();addEventListener('scroll',()=>solid(),{passive:true});
 /* then and now: a new pair every five seconds, unless someone is using it */
 if(HOME){const C=$('#cmp'),R=$('#cmpr'),PR=$$('.pr'),PG=$$('.pg button:not(#hold)'),CAP=['<b>From woodchip to padel.</b> This building used to be full of it. The telehandler has moved out too.','<b>Four walls and a concrete floor.</b> That was March. The armchairs came later.','<b>Haymaking outside.</b> These days there are rallies going on in the shed as well.','<b>The cattle had it first.</b> The noise level is about the same.'];
@@ -57,7 +57,7 @@ const setX=v=>{x=Math.max(3,Math.min(97,v));C.style.setProperty('--x',x+'%');R.v
 const glide=(a,b,ms)=>{cancelAnimationFrame(an);const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/ms),e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;setX(a+(b-a)*e);if(k<1)an=requestAnimationFrame(f)};an=requestAnimationFrame(f)};
 const pair=(i)=>{pi=(i+PR.length)%PR.length;PR.forEach((p,j)=>p.classList.toggle('on',j==pi));PG.forEach((b,j)=>b.setAttribute('aria-pressed',j==pi));$('#capt').innerHTML=CAP[pi];last=performance.now();calm?setX(50):glide(x,97,650);if(!calm)setTimeout(()=>{if(!busy)glide(97,50,1500)},950)};
 const at=e=>{const b=C.getBoundingClientRect();cancelAnimationFrame(an);setX((e.clientX-b.left)/b.width*100);last=performance.now()+4000};
-C.onpointerdown=e=>{busy=1;C.setPointerCapture(e.pointerId);at(e)};C.onpointermove=e=>{if(busy)at(e)};C.onpointerup=C.onpointercancel=()=>{busy=0};
+let px=0,mv=false;C.onpointerdown=e=>{busy=1;px=e.clientX;mv=e.pointerType!='touch';if(mv){C.setPointerCapture(e.pointerId);at(e)}};C.onpointermove=e=>{if(!busy)return;if(!mv&&Math.abs(e.clientX-px)>8)mv=true;if(mv)at(e)};C.onpointerup=e=>{if(busy&&!mv)at(e);busy=0};C.onpointercancel=()=>{busy=0};
 R.oninput=()=>{cancelAnimationFrame(an);setX(+R.value);last=performance.now()+4000};
 PG.forEach((b,j)=>b.onclick=()=>pair(j));const H=$('#hold'),lab=()=>H.textContent=held?'Play':'Pause';H.onclick=()=>{held=!held;last=performance.now();lab()};lab();$('#capt').innerHTML=CAP[0];
 const see=new IntersectionObserver(([e])=>{seen=e.isIntersecting;last=performance.now()},{threshold:.35});see.observe(C);
@@ -79,10 +79,10 @@ const I=k=>{const all=h.querySelectorAll(':scope>img');for(let n=all.length;n<=k
 const go=async k=>{const a=I(k);t0=performance.now()+1e6;await a[k].decode().catch(()=>{});i=k;a.forEach((e,n)=>e.classList.toggle('on',n==k));[...D.children].forEach((b,n)=>b.setAttribute('aria-pressed',n==k));t0=performance.now()};
 [...D.children].forEach((b,k)=>b.onclick=()=>go(k).then(()=>t0+=9000));let x=null;h.addEventListener('touchstart',e=>x=e.touches[0].clientX,{passive:true});h.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>50)go((i+(d<0?1:HP.length-1))%HP.length)},{passive:true});
 new IntersectionObserver(([e])=>seen=e.isIntersecting).observe(h);if(!calm)setInterval(()=>{if(seen&&!document.hidden&&performance.now()-t0>6000)go((i+1)%HP.length)},250)}
-if(HOME)addEventListener("resize",()=>who(who.i||0));
+let ww=innerWidth;if(HOME)addEventListener("resize",()=>innerWidth!=ww&&(ww=innerWidth)&&who(who.i||0));
 const pst=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){e.target.poster=e.target.dataset.poster;pst.unobserve(e.target)}}),{rootMargin:'700px'});
 /* short silent clips play only while they're on screen */
-const lp=new IntersectionObserver(a=>a.forEach(e=>{e.isIntersecting&&!calm?e.target.play().catch(()=>{}):e.target.pause()}),{threshold:.15});
+const lp=new IntersectionObserver(a=>a.forEach(e=>{e.isIntersecting&&!calm&&!e.target.closest('.sl:not(.on)')?e.target.play().catch(()=>{}):e.target.pause()}),{threshold:.15});
 let late=false;setTimeout(()=>{late=true;$$('video[data-poster]').forEach(v=>v.poster||(v.poster=v.dataset.poster))},2500);
 const loops=()=>$$('video[data-loop]').forEach(v=>{v.muted=true;lp.observe(v)});$$('video[data-poster]').forEach(v=>v.poster||(late?v.poster=v.dataset.poster:pst.observe(v)));
 if(calm)$$('svg.gd').forEach(g=>g.pauseAnimations());
@@ -98,7 +98,7 @@ if(HOME){const z=$('.near h2.dz');if(!calm)z.classList.add('wait');once('.near h
 const count=(e,ms)=>{const n=+e.dataset.n,dp=e.dataset.n.split('.')[1].length,p=e.dataset.pre||'',t0=performance.now(),f=t=>{const u=Math.min(1,(t-t0)/ms);e.textContent=p+(n*(1-(1-u)**3)).toFixed(dp);if(u<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
 if(HOME){if(!calm)$('.mo .st strong').textContent='£0.00';once('.mo .st strong',e=>count(e,1300),1);if(!calm)$('.sc').classList.add('zero');once('.sc',e=>{e.classList.replace('zero','go')},.4)}
 /* one square plays its way up, swapping with a square in the row above each time. Same as padelpyramid.co.uk */
-if(HOME){const P=$('#py'),pos=[],W=14.5,G=17.1;let sn=false;for(let r=0;r<6;r++)for(let c=0;c<=r;c++)pos.push([50-W/2+(c-r/2)*G,r*G]);const at=(e,i)=>{e.style.left=pos[i][0]+'%';e.style.top=pos[i][1]+'%'},el=pos.map((p,i)=>{const e=document.createElement('i');at(e,i);if(!i)e.className='a';P.append(e);return e});let me=17;el[me].className='me';
+if(HOME){const P=$('#py'),pos=[],W=14.5,G=17.1;let sn=false;for(let r=0;r<6;r++)for(let c=0;c<=r;c++)pos.push([50-W/2+(c-r/2)*G,r*G]);const at=(e,i)=>{e.style.translate=pos[i][0]/W*100+'% '+pos[i][1]/W*100+'%'},el=pos.map((p,i)=>{const e=document.createElement('i');at(e,i);if(!i)e.className='a';P.append(e);return e});let me=17;el[me].className='me';
 const step=()=>{if(document.hidden||!sn)return setTimeout(step,500);const r=Math.floor((Math.sqrt(8*me+1)-1)/2);if(!r){el[0].className='a';me=15+Math.floor(Math.random()*6);el[me].className='me';return setTimeout(step,1500)}
 const c=me-r*(r+1)/2,t=r*(r-1)/2+Math.max(0,Math.min(r-1,c-(Math.random()<.5?1:0))),a=el[me],b=el[t];at(a,t);at(b,me);el[me]=b;el[t]=a;me=t;if(!t){b.className='';setTimeout(()=>a.classList.add('won'),600)}setTimeout(step,t?1250:2600)};
 new IntersectionObserver(([e])=>sn=e.isIntersecting,{threshold:.4}).observe(P);if(!calm)setTimeout(step,900)}
@@ -122,11 +122,11 @@ const promo=()=>{const L=live(),f=(k,n)=>L.find(e=>(e.k==k||e.n==k)&&e.left!==0)
  P.children[0].innerHTML=Q.map(q=>`<div class="sl"><div class="pp" style="background:var(--${q[1]});color:${dk[q[1]]?'#fff':'var(--navy)'}"><h2>${esc(q[3])}</h2><p class="lead">${esc(q[4])}</p>${q[5]}<a class="btn${dk[q[1]]?'':' b'}" ${q[7][0]=='/'?`href="${q[7]}"`:blank(q[7])}>${q[6]}</a></div><div class="im">${q[2]}</div></div>`).join('');
  P.children[1].innerHTML=Q.map(q=>`<button>${q[0]}</button>`).join('')+'<button id="phold"></button>';
  $$('.pt button:not(#phold)').forEach((b,i)=>b.onclick=()=>{qh=true;slide(i)});$('#phold').onclick=()=>{qh=!qh;slide(qi)};slide(Math.min(qi,Q.length-1))};
-const slide=i=>{const n=$$('.sl');if(!n.length)return;qi=(i+n.length)%n.length;ql=performance.now();n.forEach((e,j)=>{e.classList.toggle('on',j==qi);e.inert=j!=qi});$$('.pt button:not(#phold)').forEach((b,j)=>b.setAttribute('aria-pressed',j==qi));const p=$('.pt');p.classList.remove('go');void p.offsetWidth;p.classList.toggle('go',!qh&&qs);$('#phold').textContent=qh?'Play':'Pause'};
+const slide=i=>{const n=$$('.sl');if(!n.length)return;qi=(i+n.length)%n.length;ql=performance.now();n.forEach((e,j)=>{e.classList.toggle('on',j==qi);e.inert=j!=qi;const v=e.querySelector('video');if(v)j==qi&&qs&&!calm?v.play().catch(()=>{}):v.pause()});$$('.pt button:not(#phold)').forEach((b,j)=>b.setAttribute('aria-pressed',j==qi));const p=$('.pt');p.classList.remove('go');void p.offsetWidth;p.classList.toggle('go',!qh&&qs);$('#phold').textContent=qh?'Play':'Pause'};
 if(HOME)new IntersectionObserver(([e])=>{if(e.isIntersecting!=qs){qs=e.isIntersecting;slide(qi)}},{threshold:.35}).observe($('#pro'));
 if(HOME)setInterval(()=>{if(qs&&!qh&&!document.hidden&&performance.now()-ql>6500)slide(qi+1)},200);
 if(HOME){let sx=null;const P=$('.ps');P.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});P.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50){qh=true;slide(qi+(d<0?1:-1))}},{passive:true})}
-const start=()=>{NOW=tidy();S.day=S.day>=NOW.t?S.day:NOW.t;if(HOME){who(who.i||0);promo()}if($('#bkfree'))book();rest();loops();$$('[data-cal]').forEach(cal)};
+const start=()=>{NOW=tidy();S.day=S.day>=NOW.t?S.day:NOW.t;if(HOME){who(who.i||0);promo()}if($('#bkfree'))book();rest();loops();$$('[data-cal]').forEach(b=>{if(b.children.length){b.classList.add('still');b.onpointerdown=()=>b.classList.remove('still')}cal(b)})};
 const LIVE="https://script.google.com/macros/s/AKfycbxXHwOFzInQVQuHb0TTgZLfuxTsGhnHPYJDPB92OK4oQGjv07dvz1cEIef9oub-V1bh9w/exec",dull=j=>({...j,free:{},events:j.events.map(e=>({...e,left:null}))});let ok=false;start();
 fetch('/whatson.json').then(r=>r.json()).then(j=>{if(!ok){W=dull(j);start()}}).catch(()=>{});
 const ask=n=>fetch(LIVE).then(r=>r.json()).then(j=>{if(!j.events||!j.free)throw 0;const old=new Date(NOW.t+'T'+NOW.h)-new Date(j.updated)>216e5;ok=true;wait=false;W=old?dull(j):j;start()}).catch(()=>{if(n)return setTimeout(()=>ask(n-1),1500);wait=false;start()});ask(1);
