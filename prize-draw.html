@@ -4,7 +4,7 @@
 
 <header id="hd"><div class="in"><a href="/" aria-label="Just Play Padel home"><img src="/logo.png" alt=""></a><button id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 9.500h22"/><path d="M3 18.500h22"/></svg></button><nav id="nav"><a href="/">Home</a><a href="/whats-on">What's on</a><a href="/coaching">Coaching</a><a href="/book">Book</a><a href="/blog">Blog</a></nav><a class="btn" href="/book">Book a court</a></div></header>
 <main>
-<section class="page" id="p-draw"><div style="height:88px"></div><!-- JUST PLAY PADEL: PRIZE DRAW PAGE. Paste all of this into one Squarespace code block (HTML). -->
+<section class="page" id="p-draw"><div class="bar"></div><style>.bar{height:88px}@media(max-width:860px){.bar{height:72px}}</style><!-- JUST PLAY PADEL: PRIZE DRAW PAGE. Paste all of this into one Squarespace code block (HTML). -->
 <div id="jpd"></div>
 <script>
 (function () {
@@ -59,7 +59,8 @@ var BASE = '*{box-sizing:border-box;margin:0;padding:0}:host{all:initial;display
   '.ts{background:#E8F53F;border-radius:0 .8em .8em 0;text-align:center;align-items:center;border-left:.16em dotted #0B1F45;-webkit-mask:radial-gradient(circle .55em at 0 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle .55em at 0 100%,#0000 98%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle .55em at 0 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle .55em at 0 100%,#0000 98%,#000) bottom/100% 51% no-repeat}.tk small{font-weight:500;letter-spacing:-.02em;color:#0B1F45}.tk b{display:block;white-space:nowrap;color:#0B1F45}';
 
 /* ================= LANDING PAGE ================= */
-var host = document.getElementById('jpd'), root = host.attachShadow({ mode: 'open' }), S = { phase: API ? 'loading' : 'demo', results: [] };
+var host = document.getElementById('jpd'), root = host.attachShadow({ mode: 'open' }), FINAL = { phase: 'published', entries: 751, results: [{ prize: 1, ticket: 424, name: 'Sam Betts' }, { prize: 2, ticket: 491, name: 'Alastair Geddes' }, { prize: 3, ticket: 711, name: 'Jeremy Marriott' }] }, S = FINAL;
+/* the draw is over, so the result is written in here and shows straight away. The ticket list and fingerprint still load from the sheet */
 /* Clear the Squarespace section's own spacing, and let the blue run up behind the site header */
 function settle() {
   var sec = host.closest('section'); if (!sec || window.self !== window.top) return;
@@ -69,11 +70,10 @@ function settle() {
     document.head.appendChild(st);
   }
   for (var e = host.parentElement; e; e = e.parentElement) { e.classList.add('jpd-flat'); if (e === sec) break; }
-  var hd = document.getElementById('header') || document.querySelector('header');
-  if (hd) host.style.setProperty('--hd', Math.max(0, hd.getBoundingClientRect().bottom - sec.getBoundingClientRect().top) + 'px');
 }
 function widen() { settle(); host.style.marginLeft = '0'; host.style.width = 'auto'; var r = host.getBoundingClientRect(); host.style.width = document.documentElement.clientWidth + 'px'; host.style.marginLeft = -r.left + 'px'; }
-addEventListener('resize', widen); addEventListener('load', function () { widen(); [300, 1200, 3000].forEach(function (t) { setTimeout(widen, t); }); });
+/* phones fire resize whenever the address bar hides or shows: only a change of width matters */
+var wide = innerWidth; addEventListener('resize', function () { if (innerWidth !== wide) { wide = innerWidth; widen(); } }); addEventListener('load', function () { widen(); [300, 1200, 3000].forEach(function (t) { setTimeout(widen, t); }); });
 
 function landing() {
   var win = {}; (S.results || []).forEach(function (r) { win[r.prize] = r; });
@@ -318,7 +318,7 @@ function call(body) {
   return fetch(API, o).then(function (r) { return r.json(); }, function () { throw new Error('Could not reach the draw. Check your connection, then try again. A prize that has already been drawn will not change.'); })
     .then(function (j) { clearTimeout(t); if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j; });
 }
-function refresh() { return call().then(function (j) { S = j; landing(); }).catch(function () { S = { phase: 'open', results: [] }; landing(); }); }
+function refresh() { return call().then(function (j) { S = j; landing(); }).catch(function () { S = FINAL; landing(); }); }
 function officialGate(token) {
   var g = document.createElement('div'); g.style.cssText = 'position:fixed;inset:0;z-index:2147482999'; var r = g.attachShadow({ mode: 'open' }); document.body.appendChild(g);
   r.innerHTML = '<style>' + BASE + '.g{position:absolute;inset:0;background:#F9FAF4;display:grid;place-items:center;padding:24px;overflow:auto}.g>div{max-width:480px}h2{font-size:42px;margin-bottom:18px}p{font-size:18px;margin-bottom:16px}button{margin-top:8px}</style><div class="g"><div><h2>Official draw</h2><p id="m">Checking your link</p></div></div>';
